@@ -6,6 +6,13 @@ import {
   IMPACT_TYPE_LABELS,
   MIN_EFFECTIVE_BY_DIFFICULTY,
   RESISTANCE_LABELS,
+  TASK_CATEGORY_LABELS,
+  TASK_COOLDOWN_MINUTES_MAX,
+  TASK_DAILY_XP_CAP_MAX,
+  TASK_DAILY_XP_CAP_MIN,
+  TASK_DEFAULT_DURATION_MINUTES_MAX,
+  TASK_DEFAULT_DURATION_MINUTES_MIN,
+  TASK_NATURE_LABELS,
   TASK_NATURE_VALUE_LIMITS,
   VALUE_LABELS,
 } from "@/lib/constants";
@@ -159,8 +166,11 @@ export function TaskForm({
             onChange={(event) => patch("category", event.target.value as CreateTaskInput["category"])}
             className="rounded-2xl border border-black/10 bg-[var(--panel)] px-4 py-3"
           >
-            <option value="instant">instant</option>
-            <option value="focus">focus</option>
+            {Object.entries(TASK_CATEGORY_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
 
@@ -190,11 +200,11 @@ export function TaskForm({
             }
             className="rounded-2xl border border-black/10 bg-[var(--panel)] px-4 py-3"
           >
-            <option value="growth">growth</option>
-            <option value="maintenance">maintenance</option>
-            <option value="obligation">obligation</option>
-            <option value="recovery">recovery</option>
-            <option value="entertainment">entertainment</option>
+            {Object.entries(TASK_NATURE_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
 
@@ -257,7 +267,8 @@ export function TaskForm({
           <span className="text-sm font-semibold text-[var(--ink)]">預設時長（分鐘）</span>
           <input
             type="number"
-            min={5}
+            min={TASK_DEFAULT_DURATION_MINUTES_MIN}
+            max={TASK_DEFAULT_DURATION_MINUTES_MAX}
             value={form.defaultDurationMinutes}
             onChange={(event) => patch("defaultDurationMinutes", Number(event.target.value))}
             className="rounded-2xl border border-black/10 bg-[var(--panel)] px-4 py-3"
@@ -269,6 +280,7 @@ export function TaskForm({
           <input
             type="number"
             min={0}
+            max={TASK_DEFAULT_DURATION_MINUTES_MAX}
             value={form.minEffectiveMinutes}
             onChange={(event) => patch("minEffectiveMinutes", Number(event.target.value))}
             className="rounded-2xl border border-black/10 bg-[var(--panel)] px-4 py-3"
@@ -280,6 +292,7 @@ export function TaskForm({
           <input
             type="number"
             min={0}
+            max={TASK_COOLDOWN_MINUTES_MAX}
             value={form.cooldownMinutes}
             onChange={(event) => patch("cooldownMinutes", Number(event.target.value))}
             className="rounded-2xl border border-black/10 bg-[var(--panel)] px-4 py-3"
@@ -290,7 +303,8 @@ export function TaskForm({
           <span className="text-sm font-semibold text-[var(--ink)]">每日 XP 上限</span>
           <input
             type="number"
-            min={0}
+            min={TASK_DAILY_XP_CAP_MIN}
+            max={TASK_DAILY_XP_CAP_MAX}
             value={form.dailyXpCap}
             onChange={(event) => patch("dailyXpCap", Number(event.target.value))}
             className="rounded-2xl border border-black/10 bg-[var(--panel)] px-4 py-3"

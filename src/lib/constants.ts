@@ -4,6 +4,7 @@ import {
   RecoveryQuality,
   Resistance,
   SessionResult,
+  TaskCategory,
   TaskNature,
   TaskValue,
 } from "@/lib/types";
@@ -15,6 +16,11 @@ export const B_DAILY_XP_CAP = 100;
 export const SAME_TASK_DAILY_XP_LIMIT = 3;
 export const DAILY_S_LIMIT = 2;
 export const WEEKLY_S_LIMIT = 5;
+export const TASK_DAILY_XP_CAP_MIN = 0;
+export const TASK_DAILY_XP_CAP_MAX = 300;
+export const TASK_DEFAULT_DURATION_MINUTES_MIN = 1;
+export const TASK_DEFAULT_DURATION_MINUTES_MAX = 480;
+export const TASK_COOLDOWN_MINUTES_MAX = 1440;
 export const WEEKLY_CONSISTENCY_BONUS_XP = 60;
 export const EFFECTIVE_DAY_MIN_PRODUCTIVE_XP = 50;
 export const ENTERTAINMENT_STREAK_LIMIT_MINUTES = 120;
@@ -127,3 +133,16 @@ export const IMPACT_TYPE_LABELS = {
   recovery: "恢復",
   entertainment: "娛樂",
 } as const;
+
+export const TASK_CATEGORY_LABELS: Record<TaskCategory, string> = {
+  instant: "快速任務",
+  focus: "專注任務",
+};
+
+export const TASK_NATURE_LABELS: Record<TaskNature, string> = {
+  growth: "成長",
+  maintenance: "維持",
+  obligation: "義務",
+  recovery: "恢復",
+  entertainment: "娛樂",
+};

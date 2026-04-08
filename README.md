@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stride
 
-## Getting Started
+單人使用的「任務打卡 + 經驗值升級 + 精力管理」Web App。  
+技術基礎：Next.js + TypeScript + local-first。
 
-First, run the development server:
+## 開發啟動
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打開 [http://localhost:3000](http://localhost:3000)。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 測試架構（v1）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+目前採用 **Node 內建 `node:test`**，搭配：
 
-## Learn More
+- `--experimental-strip-types`：直接執行 TypeScript 測試檔
+- `tests/alias-loader.mjs`：解決 `@/` 路徑 alias
 
-To learn more about Next.js, take a look at the following resources:
+### 測試分層
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Unit**：核心公式與規則（`tests/unit`）
+- **Component-level logic**：重要 UI 互動邏輯（`tests/component`）
+- **Integration**：關鍵使用者流程（`tests/integration`）
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 測試指令
 
-## Deploy on Vercel
+```bash
+# 全部測試
+npm run test
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# 依層執行
+npm run test:unit
+npm run test:component
+npm run test:integration
+npm run test:all
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 其他品質檢查
+
+```bash
+npm run lint
+npm run build
+```
+
+## 測試檔案結構
+
+```text
+tests/
+  alias-loader.mjs
+  unit/
+  component/
+  integration/
+```

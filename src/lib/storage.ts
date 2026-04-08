@@ -1,4 +1,4 @@
-import { STORAGE_KEY } from "@/lib/constants";
+import { APP_STATE_VERSION, STORAGE_KEY } from "@/lib/constants";
 import { createInitialState } from "@/lib/engine";
 import { AppState } from "@/lib/types";
 
@@ -13,7 +13,23 @@ export function loadState(): AppState {
       return createInitialState();
     }
 
-    return JSON.parse(raw) as AppState;
+    const parsed = JSON.parse(raw) as Partial<AppState>;
+    if (
+      parsed.version !== APP_STATE_VERSION ||
+      !Array.isArray(parsed.tasks) ||
+      !Array.isArray(parsed.sessions) ||
+      !Array.isArray(parsed.dailyCheckIns)
+    ) {
+      return createInitialState();
+    }
+
+    return {
+      version: parsed.version,
+      tasks: parsed.tasks,
+      sessions: parsed.sessions,
+      dailyCheckIns: parsed.dailyCheckIns,
+      activeFocusSession: parsed.activeFocusSession ?? null,
+    };
   } catch {
     return createInitialState();
   }

@@ -6,6 +6,11 @@ import {
   ENTERTAINMENT_STREAK_LIMIT_MINUTES,
   MAX_ENERGY,
   SAME_TASK_DAILY_XP_LIMIT,
+  TASK_COOLDOWN_MINUTES_MAX,
+  TASK_DAILY_XP_CAP_MAX,
+  TASK_DAILY_XP_CAP_MIN,
+  TASK_DEFAULT_DURATION_MINUTES_MAX,
+  TASK_DEFAULT_DURATION_MINUTES_MIN,
   TASK_NATURE_VALUE_LIMITS,
   WEEKLY_CONSISTENCY_BONUS_XP,
   WEEKLY_S_LIMIT,
@@ -75,6 +80,9 @@ export function validateTaskInput(
 ): string[] {
   const errors: string[] = [];
   const allowedValues = TASK_NATURE_VALUE_LIMITS[input.taskNature];
+  const editingTask = editingTaskId
+    ? existingTasks.find((task) => task.id === editingTaskId)
+    : undefined;
 
   if (!input.name.trim()) {
     errors.push("請輸入任務名稱。");
@@ -100,25 +108,53 @@ export function validateTaskInput(
     errors.push("S 任務必須填寫成功標準。");
   }
 
-  const targetDate = getTodayIso();
-  const sTasksToday = existingTasks.filter(
-    (task) =>
-      task.value === "S" &&
-      task.id !== editingTaskId &&
-      getDateFromDateTime(task.createdAt) === targetDate,
-  ).length;
-  const sTasksThisWeek = existingTasks.filter(
-    (task) =>
-      task.value === "S" &&
-      task.id !== editingTaskId &&
-      getWeekKey(getDateFromDateTime(task.createdAt)) === getWeekKey(targetDate),
-  ).length;
+  if (
+    input.defaultDurationMinutes < TASK_DEFAULT_DURATION_MINUTES_MIN ||
+    input.defaultDurationMinutes > TASK_DEFAULT_DURATION_MINUTES_MAX
+  ) {
+    errors.push(
+      `預設時長需介於 ${TASK_DEFAULT_DURATION_MINUTES_MIN} 到 ${TASK_DEFAULT_DURATION_MINUTES_MAX} 分鐘。`,
+    );
+  }
 
-  if (input.value === "S" && sTasksToday >= DAILY_S_LIMIT) {
+  if (input.minEffectiveMinutes < 0 || input.minEffectiveMinutes > input.defaultDurationMinutes) {
+    errors.push("最低有效分鐘必須介於 0 到預設時長之間。");
+  }
+
+  if (input.cooldownMinutes < 0 || input.cooldownMinutes > TASK_COOLDOWN_MINUTES_MAX) {
+    errors.push(`冷卻分鐘必須介於 0 到 ${TASK_COOLDOWN_MINUTES_MAX} 分鐘。`);
+  }
+
+  if (input.dailyXpCap < TASK_DAILY_XP_CAP_MIN || input.dailyXpCap > TASK_DAILY_XP_CAP_MAX) {
+    errors.push(`每日 XP 上限必須介於 ${TASK_DAILY_XP_CAP_MIN} 到 ${TASK_DAILY_XP_CAP_MAX}。`);
+  }
+
+  const targetDate = getTodayIso();
+  const sTaskActionsToday = existingTasks.filter(
+    (task) =>
+      task.value === "S" &&
+      task.id !== editingTaskId &&
+      (getDateFromDateTime(task.createdAt) === targetDate ||
+        (task.updatedAt !== task.createdAt && getDateFromDateTime(task.updatedAt) === targetDate)),
+  ).length;
+  const sTaskActionsThisWeek = existingTasks.filter(
+    (task) =>
+      task.value === "S" &&
+      task.id !== editingTaskId &&
+      (getWeekKey(getDateFromDateTime(task.createdAt)) === getWeekKey(targetDate) ||
+        (task.updatedAt !== task.createdAt &&
+          getWeekKey(getDateFromDateTime(task.updatedAt)) === getWeekKey(targetDate))),
+  ).length;
+  const pendingSAction =
+    input.value === "S" && (!editingTask || (editingTask && editingTask.value !== "S")) ? 1 : 0;
+  const nextDailySCount = sTaskActionsToday + pendingSAction;
+  const nextWeeklySCount = sTaskActionsThisWeek + pendingSAction;
+
+  if (input.value === "S" && nextDailySCount > DAILY_S_LIMIT) {
     errors.push("今日新增或升級為 S 的任務已達上限。");
   }
 
-  if (input.value === "S" && sTasksThisWeek >= WEEKLY_S_LIMIT) {
+  if (input.value === "S" && nextWeeklySCount > WEEKLY_S_LIMIT) {
     errors.push("本週新增或升級為 S 的任務已達上限。");
   }
 
@@ -542,11 +578,15 @@ export function buildSessionForFocusTask(
 ): TaskSession {
   const today = getDateFromDateTime(endTime);
   const progress = deriveUserProgress(state);
-  const durationMinutes = Math.max(
-    0,
-    Math.round((new Date(endTime).getTime() - new Date(startTime).getTime()) / 60000),
-  );
-  const result = durationMinutes < task.minEffectiveMinutes ? "invalid" : requestedResult;
+  const startTimestamp = new Date(startTime).getTime();
+  const endTimestamp = new Date(endTime).getTime();
+  const isInvalidRange =
+    Number.isNaN(startTimestamp) || Number.isNaN(endTimestamp) || endTimestamp < startTimestamp;
+  const safeDurationMinutes = isInvalidRange
+    ? 0
+    : Math.max(0, Math.round((endTimestamp - startTimestamp) / 60000));
+  const result =
+    isInvalidRange || safeDurationMinutes < task.minEffectiveMinutes ? "invalid" : requestedResult;
   const baseXP = calculateBaseXP(task);
   let finalXP = calculateFinalXP(baseXP, result, getStreakMultiplier(progress.streakDays));
   const sameTaskCount = getDailyXpCountForTask(state.sessions, task.id, today);
@@ -566,8 +606,8 @@ export function buildSessionForFocusTask(
     id: crypto.randomUUID(),
     taskId: task.id,
     startTime,
-    endTime,
-    durationMinutes,
+    endTime: isInvalidRange ? startTime : endTime,
+    durationMinutes: safeDurationMinutes,
     result,
     baseXP,
     finalXP,

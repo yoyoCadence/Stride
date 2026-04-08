@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import {
   DIFFICULTY_LABELS,
+  IMPACT_TYPE_LABELS,
   RESISTANCE_LABELS,
+  TASK_CATEGORY_LABELS,
   VALUE_LABELS,
 } from "@/lib/constants";
 import { getCooldownRemainingMinutes } from "@/lib/engine";
@@ -11,6 +13,7 @@ import { useStride } from "@/hooks/use-stride";
 import { Task } from "@/lib/types";
 import { TaskForm } from "@/components/tasks/task-form";
 import { FocusSessionCard } from "@/components/tasks/focus-session-card";
+import { runTaskPrimaryAction } from "@/components/tasks/task-actions";
 
 function SectionTitle({
   title,
@@ -30,9 +33,11 @@ function SectionTitle({
 function TaskCard({
   task,
   onEdit,
+  onActionMessage,
 }: {
   task: Task;
   onEdit: (task: Task) => void;
+  onActionMessage: (message: string) => void;
 }) {
   const { state, completeInstantTask, startFocusSession } = useStride();
   const cooldown = getCooldownRemainingMinutes(task, state.sessions, new Date().toISOString());
@@ -43,7 +48,7 @@ function TaskCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
-            {task.category} / {task.impactType}
+            {TASK_CATEGORY_LABELS[task.category]} / {IMPACT_TYPE_LABELS[task.impactType]}
           </p>
           <h3 className="mt-2 text-lg font-semibold text-[var(--ink)]">{task.name}</h3>
         </div>
@@ -78,11 +83,13 @@ function TaskCard({
         <button
           type="button"
           disabled={disabled}
-          onClick={() =>
-            task.category === "instant"
-              ? completeInstantTask(task.id)
-              : startFocusSession(task.id)
-          }
+          onClick={() => {
+            const result = runTaskPrimaryAction(task.category, task.id, {
+              completeInstantTask,
+              startFocusSession,
+            });
+            onActionMessage(result.message);
+          }}
           className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
             disabled
               ? "cursor-not-allowed bg-black/8 text-black/35"
@@ -104,6 +111,7 @@ function TaskCard({
 export function TaskBoard() {
   const { tasks, ready } = useStride();
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [actionMessage, setActionMessage] = useState("");
 
   const grouped = useMemo(
     () => ({
@@ -120,6 +128,11 @@ export function TaskBoard() {
   return (
     <div className="space-y-6">
       <FocusSessionCard />
+      {actionMessage ? (
+        <p className="rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--accent)]">
+          {actionMessage}
+        </p>
+      ) : null}
 
       <section className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <TaskForm
@@ -136,7 +149,12 @@ export function TaskBoard() {
             />
             <div className="grid gap-4">
               {grouped.focus.map((task) => (
-                <TaskCard key={task.id} task={task} onEdit={setEditingTask} />
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onEdit={setEditingTask}
+                  onActionMessage={setActionMessage}
+                />
               ))}
             </div>
           </section>
@@ -148,7 +166,12 @@ export function TaskBoard() {
             />
             <div className="grid gap-4">
               {grouped.instant.map((task) => (
-                <TaskCard key={task.id} task={task} onEdit={setEditingTask} />
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onEdit={setEditingTask}
+                  onActionMessage={setActionMessage}
+                />
               ))}
             </div>
           </section>
