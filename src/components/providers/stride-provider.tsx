@@ -15,6 +15,7 @@ import {
   updateTask,
   validateTaskInput,
 } from "@/lib/engine";
+import { getTodayIso } from "@/lib/date";
 import { loadState, saveState } from "@/lib/storage";
 import {
   AppState,
@@ -82,7 +83,7 @@ export function StrideProvider({ children }: { children: React.ReactNode }) {
       weeklyBonusXP,
       setMorningState: (morningState) => {
         setState((current) => {
-          const today = new Date().toLocaleDateString("sv-SE");
+          const today = getTodayIso();
           const filtered = current.dailyCheckIns.filter((entry) => entry.date !== today);
           return {
             ...current,
