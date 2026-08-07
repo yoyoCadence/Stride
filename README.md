@@ -3,6 +3,20 @@
 單人使用的「任務打卡 + 經驗值升級 + 精力管理」Web App。  
 技術基礎：Next.js + TypeScript + local-first。
 
+## 畫面
+
+> 實機截圖，`npm run dev` 後拍攝。
+
+![任務清單](docs/screenshots/tasks.png)
+
+任務清單：左側建立任務時就要決定 Value / Difficulty / Resistance、最低有效分鐘、冷卻與每日 XP 上限——
+防刷規則寫在資料結構裡，不是事後才判斷。右側 Focus 任務需要計時與結算，只有達最低有效時間才不會被判 invalid。
+
+![首頁](docs/screenshots/home.png)
+
+首頁把三條線分開顯示：productiveXP（成長）、Energy（恢復）、節奏分數 streak，
+並在「今日判定」直接說明今天還缺什麼才算有效日。
+
 ## 開發啟動
 
 ```bash
