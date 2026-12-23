@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useStride } from "@/hooks/use-stride";
+import { FocusEndChoice, focusEndWarning } from "@/components/tasks/focus-confirm";
 
 export function FocusSessionCard() {
   const { state, tasks, finishFocusSession, cancelFocusSession, ready } = useStride();
@@ -35,6 +36,19 @@ export function FocusSessionCard() {
 
   const meetsMinimum = elapsedMinutes >= activeTask.minEffectiveMinutes;
 
+  // ask first when a choice would throw time away or turn it into an invalid session
+  const end = (choice: FocusEndChoice) => {
+    const warning = focusEndWarning(choice, elapsedMinutes, activeTask.minEffectiveMinutes);
+    if (warning && !window.confirm(warning)) {
+      return;
+    }
+    if (choice === "cancel") {
+      cancelFocusSession();
+    } else {
+      finishFocusSession(choice);
+    }
+  };
+
   return (
     <section className="rounded-[28px] border border-black/5 bg-[var(--ink)] p-6 text-[var(--paper)] shadow-[0_24px_80px_rgba(31,41,55,0.18)]">
       <p className="text-sm uppercase tracking-[0.24em] text-white/65">進行中的 focus session</p>
@@ -49,28 +63,28 @@ export function FocusSessionCard() {
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="button"
-          onClick={() => finishFocusSession("completed")}
+          onClick={() => end("completed")}
           className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--ink)]"
         >
           完成
         </button>
         <button
           type="button"
-          onClick={() => finishFocusSession("partial")}
+          onClick={() => end("partial")}
           className="rounded-full bg-white/14 px-4 py-2 text-sm font-semibold text-white"
         >
           部分完成
         </button>
         <button
           type="button"
-          onClick={() => finishFocusSession("invalid")}
+          onClick={() => end("invalid")}
           className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white"
         >
           無效投入
         </button>
         <button
           type="button"
-          onClick={cancelFocusSession}
+          onClick={() => end("cancel")}
           className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white/80"
         >
           取消本次計時

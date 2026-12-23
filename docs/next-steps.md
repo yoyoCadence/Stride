@@ -33,3 +33,4 @@
 7. **UX 微調**
    - 任務完成/失效回饋文案（繁中）。
    - 危險操作（刪任務、結束 focus）加二次確認。
+     - 2026-12-24：結束 focus 已加確認（取消已投入 ≥ 1 分鐘、未達最低有效時間就按完成／部分完成）；`src/components/tasks/focus-confirm.ts`，測試 `tests/component/focus-confirm.test.ts`。目前沒有刪任務功能。
