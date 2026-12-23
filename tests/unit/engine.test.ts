@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSessionForFocusTask, createInitialState, createTask, validateTaskInput } from "@/lib/engine";
+import { buildSessionForFocusTask, buildSessionForInstantTask, createInitialState, createTask, validateTaskInput } from "@/lib/engine";
 import { CreateTaskInput, Task } from "@/lib/types";
 
 function makeInput(overrides: Partial<CreateTaskInput> = {}): CreateTaskInput {
@@ -123,4 +123,30 @@ test("buildSessionForFocusTask: endTime 早於 startTime 時自動判 invalid", 
   assert.equal(session.durationMinutes, 0);
   assert.equal(session.endTime, session.startTime);
   assert.equal(session.finalXP, 0);
+});
+
+test("dailyXpCap: the cap is for the whole day, across sessions of the same task", () => {
+  const state = createInitialState();
+  const probe = makeTask({ id: "cap-probe", category: "instant", dailyXpCap: 10_000 });
+  const full = buildSessionForInstantTask(state, probe).finalXP;
+  assert.ok(full > 1, "fixture task earns XP");
+
+  const cap = full + Math.floor(full / 2);
+  const task = makeTask({ id: "cap-task", category: "instant", dailyXpCap: cap });
+  const first = buildSessionForInstantTask(state, task);
+  assert.equal(first.finalXP, full);
+  const afterOne = { ...state, sessions: [first] };
+  const second = buildSessionForInstantTask(afterOne, task);
+  assert.equal(second.finalXP, cap - full);          // only what is left of today's cap
+  const afterTwo = { ...state, sessions: [first, second] };
+  assert.equal(buildSessionForInstantTask(afterTwo, task).finalXP, 0);
+
+  // a focus session of the same task draws on the same daily cap
+  const focusTask = { ...task, category: "focus" as const };
+  const end = new Date().toISOString();
+  const start = new Date(Date.now() - 60 * 60_000).toISOString();
+  assert.equal(buildSessionForFocusTask(afterTwo, focusTask, start, end, "completed").finalXP, 0);
+  // another task is not affected
+  const other = makeTask({ id: "other", category: "instant", dailyXpCap: cap });
+  assert.equal(buildSessionForInstantTask(afterTwo, other).finalXP, full);
 });

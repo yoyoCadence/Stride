@@ -191,6 +191,13 @@ function getDailyXpCountForTask(sessions: TaskSession[], taskId: string, date: s
   ).length;
 }
 
+/** XP a task has already earned on a date: its dailyXpCap is for the whole day, not each session. */
+function getDailyXpForTask(sessions: TaskSession[], taskId: string, date: string): number {
+  return getSessionsByDate(sessions, date)
+    .filter((session) => session.taskId === taskId)
+    .reduce((sum, session) => sum + session.finalXP, 0);
+}
+
 export function getCooldownRemainingMinutes(
   task: Task,
   sessions: TaskSession[],
@@ -545,11 +552,12 @@ export function buildSessionForInstantTask(state: AppState, task: Task): TaskSes
     finalXP = 0;
   }
 
+  const taskCapLeft = Math.max(0, task.dailyXpCap - getDailyXpForTask(state.sessions, task.id, today));
   if (task.value === "B") {
     const remaining = Math.max(0, B_DAILY_XP_CAP - getDailyBXP(state.sessions, today));
-    finalXP = Math.min(finalXP, remaining, task.dailyXpCap);
+    finalXP = Math.min(finalXP, remaining, taskCapLeft);
   } else {
-    finalXP = Math.min(finalXP, task.dailyXpCap);
+    finalXP = Math.min(finalXP, taskCapLeft);
   }
 
   return {
@@ -595,11 +603,12 @@ export function buildSessionForFocusTask(
     finalXP = 0;
   }
 
+  const taskCapLeft = Math.max(0, task.dailyXpCap - getDailyXpForTask(state.sessions, task.id, today));
   if (task.value === "B") {
     const remaining = Math.max(0, B_DAILY_XP_CAP - getDailyBXP(state.sessions, today));
-    finalXP = Math.min(finalXP, remaining, task.dailyXpCap);
+    finalXP = Math.min(finalXP, remaining, taskCapLeft);
   } else {
-    finalXP = Math.min(finalXP, task.dailyXpCap);
+    finalXP = Math.min(finalXP, taskCapLeft);
   }
 
   return {
