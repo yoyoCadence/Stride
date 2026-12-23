@@ -50,11 +50,15 @@ test("關鍵流程：建立任務 -> instant 完成 -> focus 完成 -> 今日指
 
   const withTasks = { ...base, tasks: [...base.tasks, instantTask, focusTask] };
   const instantSession = buildSessionForInstantTask(withTasks, instantTask);
+  // A 30-minute focus session that ends now: today's metrics are keyed by the end time, so a fixed date
+  // would only count as "today" on that one day.
+  const end = new Date();
+  const start = new Date(end.getTime() - 30 * 60_000);
   const focusSession = buildSessionForFocusTask(
     withTasks,
     focusTask,
-    "2026-04-08T08:00:00.000Z",
-    "2026-04-08T08:30:00.000Z",
+    start.toISOString(),
+    end.toISOString(),
     "completed",
   );
 
