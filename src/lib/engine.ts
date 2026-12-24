@@ -211,6 +211,10 @@ export function getCooldownRemainingMinutes(
   const elapsed = Math.round(
     (new Date(nowIso).getTime() - new Date(lastSession.endTime).getTime()) / 60000,
   );
+  // an unreadable time would give NaN minutes on the card; treat it as no cooldown
+  if (!Number.isFinite(elapsed)) {
+    return 0;
+  }
   return Math.max(0, task.cooldownMinutes - elapsed);
 }
 
