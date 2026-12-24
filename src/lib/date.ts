@@ -33,6 +33,7 @@ export function getWeekKey(dateString: string): string {
 export function isWithinLastNDays(dateString: string, days: number, fromDate: string) {
   const from = new Date(`${fromDate}T00:00:00`).getTime();
   const target = new Date(`${dateString}T00:00:00`).getTime();
-  const diffDays = (from - target) / (24 * 60 * 60 * 1000);
+  // round: a day across a daylight-saving change is 23 or 25 hours long, not 24
+  const diffDays = Math.round((from - target) / (24 * 60 * 60 * 1000));
   return diffDays >= 0 && diffDays < days;
 }
